@@ -107,6 +107,31 @@ def report_patch_impact(engine, args: argparse.Namespace) -> None:
         )
 
 
+def apply_patch_catalog(engine) -> None:
+    patches, changes = transform_patches(engine)
+    print(f"{patches} dated patches, {changes} hero changes in fetched details")
+
+
+def run_daily(engine, settings: Settings) -> None:
+    collect_source(engine, settings, "heroes")
+    print(f"{transform_heroes(engine)} heroes")
+    day = collect_source(engine, settings, "hero_stats")
+
+    patch_error = None
+    try:
+        collect_source(engine, settings, "patches")
+        apply_patch_catalog(engine)
+    except (httpx.HTTPError, SQLAlchemyError, ValueError, TypeError, KeyError) as error:
+        patch_error = error
+        print("Warning: patch sync failed. Using the stored patch calendar.", file=sys.stderr)
+
+    print(f"{day}: {transform_hero_stats(engine, day)} hero stats")
+    report_quality(engine, day, settings)
+    print(f"{day}: {run_m1(engine, day)} M1 rows")
+    if patch_error is not None:
+        raise patch_error
+
+
 def execute(args: argparse.Namespace, settings: Settings) -> None:
     engine = make_engine(settings)
     today = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
@@ -120,8 +145,7 @@ def execute(args: argparse.Namespace, settings: Settings) -> None:
             if args.source == "heroes":
                 print(f"{transform_heroes(engine)} heroes")
             else:
-                patches, changes = transform_patches(engine)
-                print(f"{patches} dated patches, {changes} hero changes in fetched details")
+                apply_patch_catalog(engine)
         elif args.command in ("transform", "backfill"):
             if (args.start is None) != (args.end is None):
                 raise ValueError("--from and --to must be provided together")
@@ -148,12 +172,7 @@ def execute(args: argparse.Namespace, settings: Settings) -> None:
                 for i, result in enumerate(results, 1):
                     print(f"{i}. {result.hero.name} · {', '.join(result.shared)}")
         elif args.command == "daily":
-            collect_source(engine, settings, "heroes")
-            print(f"{transform_heroes(engine)} heroes")
-            day = collect_source(engine, settings, "hero_stats")
-            print(f"{day}: {transform_hero_stats(engine, day)} hero stats")
-            report_quality(engine, day, settings)
-            print(f"{day}: {run_m1(engine, day)} M1 rows")
+            run_daily(engine, settings)
     finally:
         engine.dispose()
 

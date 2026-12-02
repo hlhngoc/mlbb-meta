@@ -146,3 +146,40 @@ def test_forbidden_diagnostics_only_report_selected_metadata(capsys):
     assert "cf-ray=abc123-HAN" in output
     assert "block-code=1010" in output
     assert "private" not in output
+
+
+@pytest.mark.parametrize("patch_fails", [False, True])
+def test_daily_syncs_patches_before_assigning_snapshot(monkeypatch, patch_fails):
+    from mlbb_lab import cli
+
+    calls = []
+    snapshot_day = date(2026, 12, 2)
+
+    def collect(source):
+        calls.append(f"collect:{source}")
+        if source == "patches" and patch_fails:
+            raise ValueError("Patch source unavailable")
+        return snapshot_day
+
+    monkeypatch.setattr(cli, "collect_source", lambda _engine, _settings, source: collect(source))
+    monkeypatch.setattr(cli, "transform_heroes", lambda _engine: calls.append("heroes"))
+
+    def assign(_engine, day):
+        assert day == snapshot_day
+        calls.append("assign")
+        return 12
+
+    monkeypatch.setattr(cli, "apply_patch_catalog", lambda _engine: calls.append("patches"))
+    monkeypatch.setattr(cli, "transform_hero_stats", assign)
+    monkeypatch.setattr(cli, "report_quality", lambda *_: calls.append("quality"))
+    monkeypatch.setattr(cli, "run_m1", lambda *_: calls.append("m1"))
+
+    if patch_fails:
+        with pytest.raises(ValueError, match="Patch source unavailable"):
+            cli.run_daily(None, None)
+    else:
+        cli.run_daily(None, None)
+    assert calls[:4] == ["collect:heroes", "heroes", "collect:hero_stats", "collect:patches"]
+    assert calls[4:] == (
+        ["assign", "quality", "m1"] if patch_fails else ["patches", "assign", "quality", "m1"]
+    )

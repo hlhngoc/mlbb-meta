@@ -24,14 +24,16 @@ uv run --locked alembic upgrade head
 uv run --locked mlbb daily
 ```
 
-Lệnh `daily` thu thập danh mục hero, nạp bảng hero, thu thập hero stats, nạp
-các bảng core, kiểm tra chất lượng và tính M1. Snapshot được gán ngày bắt đầu
+Lệnh `daily` nạp danh mục hero, lưu snapshot hero stats, đồng bộ lịch patch
+và patch notes, sau đó gắn patch cho snapshot, kiểm tra chất lượng và tính M1. Snapshot được gán ngày bắt đầu
 lượt thu thập theo giờ Việt Nam. Có thể chạy từng bước:
 
 ```sh
 uv run --locked mlbb collect heroes
 uv run --locked mlbb transform heroes
 uv run --locked mlbb collect hero_stats
+uv run --locked mlbb collect patches
+uv run --locked mlbb transform patches
 uv run --locked mlbb transform hero_stats
 uv run --locked mlbb check
 uv run --locked mlbb run m1
@@ -83,7 +85,7 @@ TEST_DATABASE_URL=postgresql+psycopg://mlbb:mlbb@localhost:5432/mlbb_test \
 ## GitHub Actions
 
 CI chạy lint, mypy, unit test và test tích hợp với PostgreSQL 16. Workflow
-`daily_stats.yml` hiện tắt lịch và job chỉ chạy khi repository variable
+`daily_stats.yml` chạy `mlbb daily` và job chỉ chạy khi repository variable
 `DAILY_STATS_ENABLED` bằng `true`.
 
 Khi đã sẵn sàng, migrate database mà GitHub Actions có thể kết nối, cấu hình
@@ -128,7 +130,11 @@ thống kê riêng cho các hero có tỷ trọng pick không quá 0,5%.
 
 ### Đồng bộ lịch patch
 
-Chạy thủ công sau khi đã nạp danh mục hero:
+`mlbb daily` tự đồng bộ patch trước khi gắn patch cho snapshot. Nếu đồng bộ
+thất bại, pipeline giữ snapshot đã thu thập, hoàn tất hero stats và M1 bằng
+lịch patch đã lưu, rồi báo lỗi để có thể chạy lại.
+
+Có thể chạy riêng sau khi đã nạp danh mục hero:
 
 ```sh
 uv run --locked mlbb collect patches
