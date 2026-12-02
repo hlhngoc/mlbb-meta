@@ -1,0 +1,14 @@
+{
+  "code": 0,
+  "data": {
+    "total": 2,
+    "records": [
+      {"data": {"main_heroid": 30, "main_hero": {"data": {"name": "Yi Sun-shin"}},
+                "main_hero_win_rate": 0.506002, "main_hero_appearance_rate": 0.014228,
+                "main_hero_ban_rate": 0.834702}},
+      {"data": {"main_heroid": 25, "main_hero": {"data": {"name": "Kagura"}},
+                "main_hero_win_rate": 0.55, "main_hero_appearance_rate": 0.05,
+                "main_hero_ban_rate": 0.02}}
+    ]
+  }
+}

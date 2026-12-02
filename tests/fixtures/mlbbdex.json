@@ -1,0 +1,11 @@
+{
+  "data": [
+    {"slug": "yi-sun-shin", "name": "Yi Sun-Shin", "roles": ["Assassin", "Marksman"],
+     "lanes": ["Jungle"], "release": "2017"},
+    {"slug": "kagura", "name": "Kagura", "roles": ["Mage"], "lanes": ["Mid"],
+     "release": "3 May 2017"}
+  ],
+  "total": 2,
+  "source": {"name": "Mobile Legends Wiki", "url": "https://mobilelegends.fandom.com",
+             "license": "CC BY-SA"}
+}

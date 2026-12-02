@@ -1,0 +1,28 @@
+name: Daily hero stats
+
+on:
+  workflow_dispatch:
+  # Bật lịch sau khi đã cấu hình và kiểm thử database.
+  # schedule:
+  #   - cron: '30 11 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mlbb-daily-stats
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    if: ${{ vars.DAILY_STATS_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      USER_AGENT: ${{ secrets.USER_AGENT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --python 3.11 --no-dev
+      - run: uv run --locked mlbb daily
