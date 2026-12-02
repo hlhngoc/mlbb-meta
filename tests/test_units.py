@@ -127,3 +127,22 @@ def test_hero_finder_excludes_favourites_and_other_lanes():
     assert "Poke" in results[0].shared
     with pytest.raises(ValueError, match="Unknown favorite"):
         suggest_heroes(heroes, ["not-a-hero"], "mid")
+
+
+def test_forbidden_diagnostics_only_report_selected_metadata(capsys):
+    from mlbb_lab.cli import report_forbidden_response
+
+    request = httpx.Request("GET", RANK_URL, headers={"User-Agent": "private-contact"})
+    response = httpx.Response(
+        403,
+        request=request,
+        text="Error code: 1010; private-response-body",
+        headers={"cf-ray": "abc123-HAN", "set-cookie": "private-cookie"},
+    )
+    with pytest.raises(httpx.HTTPStatusError) as error:
+        response.raise_for_status()
+    report_forbidden_response(error.value)
+    output = capsys.readouterr().err
+    assert "cf-ray=abc123-HAN" in output
+    assert "block-code=1010" in output
+    assert "private" not in output

@@ -1,4 +1,5 @@
 import argparse
+import re
 import sys
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -157,10 +158,31 @@ def execute(args: argparse.Namespace, settings: Settings) -> None:
         engine.dispose()
 
 
+def report_forbidden_response(error: httpx.HTTPStatusError) -> None:
+    response = error.response
+    metadata = [
+        f"{name}={value}"
+        for name in ("content-type", "server", "cf-ray", "cf-mitigated")
+        if (value := response.headers.get(name))
+    ]
+    # Log only known error markers. Response bodies and request headers stay out of CI logs.
+    body = response.text[:25_000]
+    challenge_codes = re.findall(r"(?i)error\s*(?:code\s*)?:?\s*(10(?:10|15|20))\b", body)
+    if challenge_codes:
+        metadata.append(f"block-code={challenge_codes[0]}")
+    if metadata:
+        print("mlbb: HTTP 403 response: " + ", ".join(metadata), file=sys.stderr)
+
+
 def main() -> int:
     args = parser().parse_args()
     try:
         execute(args, Settings())  # type: ignore[call-arg]
+    except httpx.HTTPStatusError as error:
+        print(f"mlbb: {error}", file=sys.stderr)
+        if error.response.status_code == 403:
+            report_forbidden_response(error)
+        return 1
     except (httpx.HTTPError, SQLAlchemyError, ValueError, TypeError, KeyError) as error:
         print(f"mlbb: {error}", file=sys.stderr)
         return 1
