@@ -2,9 +2,8 @@ name: Daily hero stats
 
 on:
   workflow_dispatch:
-  # Bật lịch sau khi đã cấu hình và kiểm thử database.
-  # schedule:
-  #   - cron: '30 11 * * *'
+  schedule:
+    - cron: '30 11 * * *'
 
 permissions:
   contents: read
